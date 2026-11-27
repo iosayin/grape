@@ -2,6 +2,7 @@
 
 #### Features
 
+* [#3113](https://github.com/ruby-grape/grape/pull/3113): Add a built-in `:sse` format that streams server-sent events - [@ericproulx](https://github.com/ericproulx).
 * [#3244](https://github.com/ruby-grape/grape/pull/3244): Release 4.3 patches from `4-3-stable` with ruby-gem-release - [@ericproulx](https://github.com/ericproulx).
 * Your contribution here.
 
