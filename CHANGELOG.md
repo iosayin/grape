@@ -2,6 +2,7 @@
 
 #### Features
 
+* [#3197](https://github.com/ruby-grape/grape/pull/3197): Coerce a param declared with `values` but no `type` to the class of its values - [@ericproulx](https://github.com/ericproulx).
 * [#3244](https://github.com/ruby-grape/grape/pull/3244): Release 4.3 patches from `4-3-stable` with ruby-gem-release - [@ericproulx](https://github.com/ericproulx).
 * Your contribution here.
 
