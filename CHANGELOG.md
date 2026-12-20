@@ -2,6 +2,7 @@
 
 #### Features
 
+* [#3211](https://github.com/ruby-grape/grape/pull/3211): Deprecate XML among the default content types and load XML support only where it may be rendered - [@ericproulx](https://github.com/ericproulx).
 * [#3244](https://github.com/ruby-grape/grape/pull/3244): Release 4.3 patches from `4-3-stable` with ruby-gem-release - [@ericproulx](https://github.com/ericproulx).
 * Your contribution here.
 
