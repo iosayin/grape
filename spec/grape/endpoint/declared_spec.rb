@@ -516,6 +516,29 @@ describe Grape::Endpoint do
     end
   end
 
+  describe '#declared; from an endpoint mounted in a scope that declares params' do
+    let(:app) do
+      mounted = Class.new(Grape::API) do
+        get(:mounted) { declared(params) }
+      end
+      Class.new(Grape::API) do
+        format :json
+
+        params do
+          optional :tags, type: Array[String]
+          optional :meta, type: Hash
+          optional :name, type: String
+        end
+        namespace(:nested) { mount mounted }
+      end
+    end
+
+    it 'has the empty value of their type for the ones that were not passed' do
+      get '/nested/mounted'
+      expect(last_response).to have_attributes(status: 200, parse_json_body: { 'tags' => [], 'meta' => {}, 'name' => nil })
+    end
+  end
+
   describe '#declared; mixed nesting' do
     before do
       subject.format :json

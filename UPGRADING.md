@@ -25,6 +25,42 @@ An API can define one of the DSL methods itself and call `super`. What that call
 
 That includes a `prefix` or a `version`: the routes of such a mount move under it, so check their paths. If you declared the same thing in the mounting API to make up for it, remove it there, or it runs twice.
 
+#### A mounted route knows the types of the params declared around the mount
+
+```ruby
+class Issues < Grape::API
+  get :issues do
+    ids = declared(params)[:ids]
+    ids ? Issue.where(id: ids) : Issue.all
+  end
+end
+
+class Root < Grape::API
+  params do
+    requires :project, type: String, desc: 'Project name'
+    optional :ids, type: Array[Integer]
+  end
+  route_param(:project) { mount Issues }
+end
+```
+
+`route.params` of a mounted route now has the type and description of the params declared around the `mount`, as a route written in the same block does. Documentation generated from it, such as grape-swagger's, gains them.
+
+`declared` uses those types too, so in a mounted route it answers differently for such a param when the request leaves it out, or sends `null` for an Array or a Hash:
+
+| Declared around the mount | Before | Now |
+|---|---|---|
+| `Array`, `Array[Integer]` | `nil` | `[]` |
+| `Array` with a block | `{ n: nil }`, a Hash of its params | `[]` |
+| `Hash` without a block | `nil` | `{}` |
+| `Set` | `nil` | an empty Set |
+
+Nothing raises, but a truthiness check changes meaning: `[]` is truthy, so `GET /grape/issues` above returned every issue and now returns none. Read `params[:ids]`, which is still `nil` there, to tell a param that was not given from an empty one:
+
+```ruby
+params[:ids] ? Issue.where(id: params[:ids]) : Issue.all
+```
+
 ### Upgrading to >= 4.3.0
 
 #### `API.configure` raises once a `Grape::API::Instance` has mounted the API

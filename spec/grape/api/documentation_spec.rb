@@ -54,4 +54,47 @@ describe Grape::API do
       expect(last_response.body).to eq(data.to_json)
     end
   end
+
+  context 'an API mounted in scopes that declare params' do
+    subject do
+      nested = projects
+      Class.new(described_class) do
+        params do
+          requires :org, type: String, desc: 'Organization name'
+          optional :page, type: Integer, desc: 'Page number'
+          optional :sort, type: String, desc: 'Sort order'
+        end
+        route_param(:org) { mount nested }
+      end
+    end
+
+    let(:issues) do
+      Class.new(described_class) do
+        params do
+          optional :page, type: Integer, desc: 'Page of issues'
+        end
+        get(:issues) { params }
+      end
+    end
+
+    let(:projects) do
+      nested = issues
+      Class.new(described_class) do
+        params do
+          requires :id, type: Integer, desc: 'Project id'
+          optional :sort, type: Symbol, desc: 'Sort order in a project'
+        end
+        route_param(:id) { mount nested }
+      end
+    end
+
+    it 'documents the params of each scope, as the nearest one describes them' do
+      expect(subject.routes.first.params).to eq(
+        'org' => { required: true, type: 'String', desc: 'Organization name' },
+        'id' => { required: true, type: 'Integer', desc: 'Project id' },
+        'page' => { required: false, type: 'Integer', desc: 'Page of issues' },
+        'sort' => { required: false, type: 'Symbol', desc: 'Sort order in a project' }
+      )
+    end
+  end
 end

@@ -126,6 +126,8 @@ module Grape
     # @param settings [Grape::Util::InheritableSetting]
     def inherit_settings(settings)
       inheritable_setting.inherit_route_params(settings)
+      documentation = settings.params_documentation
+      @mount_params = documentation.deep_merge(@mount_params || {}) if documentation
       endpoints&.each { |e| e.inherit_settings(settings) }
     end
 
@@ -449,22 +451,22 @@ module Grape
       Grape::DeclaredParams.new(
         declared_params: setting.route_declared_params,
         own_declared_params: setting.declared_params.last,
-        route_params: config.params,
+        route_params: documented_params,
         renamed_params: setting.route_renamed_params,
         contract_key_maps: setting.contract_key_maps
       )
     end
 
     # The object each request is copied from: this endpoint's State, and none
-    # of the route-building state (+@prototype+, +@endpoints+, +@namespace+,
-    # +@routes+) the request path never reads.
+    # of the route-building state (+@prototype+, +@endpoints+, +@mount_params+,
+    # +@namespace+, +@routes+) the request path never reads.
     #
     # Ruby sizes a new object by the most instance variables any object of its
     # class has held. A copy holds the State and the seven ivars a request
     # sets, which fits an 80-byte slot until a route block or a helper sets one
     # of its own; carrying the route-building state as well, it took 320. The
     # endpoint itself counts too when there are no helpers, both being a
-    # Grape::Endpoint, and it holds at most six.
+    # Grape::Endpoint, and it holds at most seven.
     #
     # Helpers reach an endpoint by module inclusion, and +Object#dup+ does not
     # carry a singleton class over — so including them on the per-request copy
@@ -542,7 +544,14 @@ module Grape
     # pattern and options, read once for all of them.
     def route_attributes
       setting = inheritable_setting
-      { forward_match: bare_rack_app?, params: config.params, namespace:, prefix: setting.root_prefix, settings: setting.route_settings }
+      { forward_match: bare_rack_app?, params: documented_params, namespace:, prefix: setting.root_prefix, settings: setting.route_settings }
+    end
+
+    # The endpoint's documented params, those of the scopes its API is mounted
+    # in included. #route_patterns leaves the latter out: they would narrow the
+    # path, and a value their type rejects would answer 404 instead of 400.
+    def documented_params
+      @mount_params ? @mount_params.deep_merge(config.params) : config.params
     end
 
     # True when a bare Rack app (anything that isn't a Grape app) is mounted at
